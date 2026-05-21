@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoXarajat</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0e0f13; --card:#16181f; --card2:#1e2029; --accent:#f5a623;
+    --accent2:#e8431a; --text:#f0ede6; --muted:#7a7d8a; --border:#2a2d38;
+    --green:#2ecc71; --red:#e74c3c; --blue:#3498db; --purple:#9b59b6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;}
+
+  header{background:var(--card);border-bottom:2px solid var(--accent);padding:14px 18px;display:flex;align-items:center;gap:12px;}
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;color:var(--accent);line-height:1;}
+  .sub{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+  .divider{flex:1;}
+  .kassa-widget{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 12px;cursor:pointer;transition:border-color .2s;}
+  .kassa-widget:hover{border-color:var(--accent);}
+  .kw-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+  .kw-balance{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1px;}
+  .kw-balance.positive{color:var(--green);} .kw-balance.negative{color:var(--red);} .kw-balance.zero{color:var(--muted);}
+
+  .main{max-width:960px;margin:0 auto;padding:20px 14px 60px;}
+
+  .tabs{display:flex;gap:5px;margin-bottom:20px;background:var(--card);padding:5px;border-radius:12px;}
+  .tab{flex:1;padding:9px 4px;border:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-size:11px;font-weight:500;border-radius:8px;cursor:pointer;transition:all .2s;text-align:center;}
+  .tab.active{background:var(--accent);color:#000;font-weight:600;}
+  .panel{display:none;} .panel.active{display:block;}
+
+  /* CARDS & FORMS */
+  .form-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px;}
+  .form-title{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--accent);letter-spacing:1.5px;margin-bottom:13px;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px;}
+  .form-group{display:flex;flex-direction:column;gap:5px;}
+  .form-group.full{grid-column:1/-1;}
+  .form-group.third{grid-column:span 1;}
+  label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:500;}
+  input,select,textarea{background:var(--card2);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:13px;padding:9px 11px;border-radius:8px;outline:none;transition:border-color .2s;width:100%;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+  select option{background:var(--card2);}
+  textarea{resize:vertical;min-height:50px;}
+
+  .btn-primary{background:var(--accent);color:#000;border:none;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1.5px;padding:11px;border-radius:9px;cursor:pointer;width:100%;transition:opacity .2s,transform .1s;}
+  .btn-primary:hover{opacity:.88;transform:translateY(-1px);}
+  .btn-secondary{background:transparent;color:var(--green);border:1.5px solid var(--green);font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1.5px;padding:11px;border-radius:9px;cursor:pointer;width:100%;transition:all .2s;}
+  .btn-secondary:hover{background:var(--green);color:#000;}
+  .btn-danger{background:transparent;color:var(--red);border:1.5px solid var(--red);font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;padding:8px 16px;border-radius:8px;cursor:pointer;transition:all .2s;}
+  .btn-danger:hover{background:var(--red);color:#fff;}
+
+  /* STATS */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;position:relative;overflow:hidden;}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .stat-card.orange::before{background:var(--accent);} .stat-card.red::before{background:var(--accent2);} .stat-card.green::before{background:var(--green);} .stat-card.blue::before{background:var(--blue);} .stat-card.purple::before{background:var(--purple);}
+  .stat-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+  .stat-value{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text);letter-spacing:1px;line-height:1;}
+  .stat-value span{font-size:11px;font-family:'IBM Plex Sans',sans-serif;color:var(--muted);font-weight:400;}
+
+  /* KASSA */
+  .kassa-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+  .kstat{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px;position:relative;overflow:hidden;}
+  .kstat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .kstat.g::before{background:var(--green);} .kstat.r::before{background:var(--red);} .kstat.b::before{background:var(--blue);}
+  .kstat-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;}
+  .kstat-val{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;line-height:1;}
+  .kstat-val span{font-size:11px;font-family:'IBM Plex Sans',sans-serif;color:var(--muted);font-weight:400;}
+
+  .balance-bar-wrap{margin-bottom:18px;}
+  .balance-bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;}
+  .balance-bar-outer{height:10px;background:var(--border);border-radius:5px;overflow:hidden;}
+  .balance-bar-inner{height:100%;border-radius:5px;transition:width .4s;}
+  .balance-bar-inner.ok{background:var(--green);} .balance-bar-inner.warn{background:var(--accent);} .balance-bar-inner.danger{background:var(--red);}
+
+  /* TX LIST */
+  .tx-row{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:8px;}
+  .tx-row:last-child{border-bottom:none;}
+  .tx-left{flex:1;}
+  .tx-type{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;margin-bottom:3px;text-transform:uppercase;letter-spacing:.8px;}
+  .tx-type.berildi{background:rgba(46,204,113,.15);color:var(--green);}
+  .tx-type.sarflandi{background:rgba(232,67,26,.15);color:var(--accent2);}
+  .tx-type.shaxsiy{background:rgba(155,89,182,.18);color:var(--purple);}
+  .tx-desc{font-size:12px;color:var(--text);}
+  .tx-meta{font-size:10px;color:var(--muted);margin-top:2px;}
+  .tx-amount{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.5px;white-space:nowrap;}
+  .tx-amount.plus{color:var(--green);} .tx-amount.minus{color:var(--accent2);}
+  .tx-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:3px;transition:color .15s;}
+  .tx-del:hover{color:var(--red);}
+
+  /* MASHINA CARDS */
+  .section-title{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--accent);letter-spacing:1.5px;margin-bottom:12px;}
+  .filter-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+  .filter-row input,.filter-row select{flex:1;min-width:100px;}
+  .mcar-grid{display:grid;gap:12px;}
+
+  .mcar-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:border-color .2s;}
+  .mcar-card:hover{border-color:var(--accent);}
+  .mcar-card.sotilgan{border-color:rgba(46,204,113,.3);opacity:.85;}
+
+  .mcar-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;cursor:pointer;user-select:none;}
+  .mcar-left{display:flex;align-items:center;gap:10px;}
+  .mcar-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+  .mcar-icon.active{background:var(--accent);}
+  .mcar-icon.sold{background:var(--green);}
+  .mcar-name{font-weight:600;font-size:14px;}
+  .mcar-plate{font-size:10px;color:var(--muted);background:var(--card2);padding:2px 7px;border-radius:4px;letter-spacing:1px;margin-top:2px;}
+  .mcar-status{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.8px;}
+  .mcar-status.active{background:rgba(245,166,35,.15);color:var(--accent);}
+  .mcar-status.sold{background:rgba(46,204,113,.15);color:var(--green);}
+  .mcar-right{display:flex;align-items:center;gap:10px;}
+  .mcar-profit{text-align:right;}
+  .mcar-profit-label{font-size:9px;color:var(--muted);text-transform:uppercase;}
+  .mcar-profit-val{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.5px;}
+  .mcar-profit-val.pos{color:var(--green);} .mcar-profit-val.neg{color:var(--red);} .mcar-profit-val.neu{color:var(--muted);}
+  .mcar-expand{font-size:14px;color:var(--muted);transition:transform .2s;}
+  .mcar-card.open .mcar-expand{transform:rotate(180deg);}
+
+  .mcar-body{display:none;border-top:1px solid var(--border);padding:14px 16px;}
+  .mcar-card.open .mcar-body{display:block;}
+
+  .mcar-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+  .mcar-info-item{background:var(--card2);border-radius:8px;padding:10px 12px;}
+  .mcar-info-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;}
+  .mcar-info-val{font-size:13px;font-weight:500;}
+
+  .mcar-section-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;margin-top:12px;}
+
+  .expense-row{display:flex;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);gap:8px;}
+  .expense-row:last-child{border-bottom:none;}
+  .exp-left{flex:1;}
+  .exp-cat{display:inline-block;font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;margin-bottom:2px;text-transform:uppercase;letter-spacing:.8px;}
+  .exp-desc{font-size:12px;}
+  .exp-date{font-size:10px;color:var(--muted);margin-top:1px;}
+  .exp-amount{font-family:'Bebas Neue',sans-serif;font-size:17px;white-space:nowrap;}
+  .exp-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:3px;transition:color .15s;}
+  .exp-del:hover{color:var(--red);}
+
+  .cat-yoqilgi{background:rgba(245,166,35,.18);color:#f5a623;}
+  .cat-ta-mirlash{background:rgba(46,204,113,.15);color:#2ecc71;}
+  .cat-moy{background:rgba(52,152,219,.15);color:#3498db;}
+  .cat-shina{background:rgba(155,89,182,.15);color:#9b59b6;}
+  .cat-boshqa{background:rgba(122,125,138,.15);color:#aaa;}
+  .cat-oylik{background:rgba(155,89,182,.2);color:#c39bd3;}
+  .cat-ovqat{background:rgba(231,76,60,.15);color:#e74c3c;}
+  .cat-transport{background:rgba(52,152,219,.15);color:#3498db;}
+  .cat-kiyim{background:rgba(243,156,18,.15);color:#f39c12;}
+  .cat-kommunal{background:rgba(26,188,156,.15);color:#1abc9c;}
+
+  .mcar-actions{display:flex;gap:8px;margin-top:12px;}
+  .btn-sell{background:transparent;color:var(--green);border:1.5px solid var(--green);font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;padding:8px 16px;border-radius:8px;cursor:pointer;transition:all .2s;flex:1;}
+  .btn-sell:hover{background:var(--green);color:#000;}
+  .btn-sell:disabled{opacity:.4;cursor:not-allowed;}
+
+  /* SELL MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center;padding:16px;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;width:100%;max-width:420px;}
+  .modal-title{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--accent);letter-spacing:1.5px;margin-bottom:4px;}
+  .modal-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
+  .modal-close{float:right;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;margin-top:-2px;}
+  .modal-close:hover{color:var(--text);}
+
+  .profit-preview{background:var(--card2);border-radius:10px;padding:14px;margin-bottom:14px;}
+  .pp-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:var(--muted);}
+  .pp-row b{color:var(--text);}
+  .pp-total{display:flex;justify-content:space-between;font-size:14px;font-weight:600;padding-top:8px;margin-top:6px;border-top:1px solid var(--border);}
+
+  .empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+  .empty-state .big{font-family:'Bebas Neue',sans-serif;font-size:42px;color:var(--border);}
+
+  /* VOICE */
+  .voice-wrap{position:relative;display:flex;gap:6px;align-items:stretch;}
+  .voice-wrap input, .voice-wrap textarea{flex:1;}
+  .voice-btn{background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:0 10px;cursor:pointer;font-size:16px;transition:all .2s;white-space:nowrap;min-width:38px;display:flex;align-items:center;justify-content:center;}
+  .voice-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .voice-btn.listening{background:rgba(231,76,60,.15);border-color:var(--red);color:var(--red);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+  .voice-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:10px 20px;font-size:13px;color:var(--accent);z-index:200;display:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.4);}
+  .voice-toast.show{display:block;}
+
+  @media(max-width:500px){
+    .stats,.kassa-summary{grid-template-columns:1fr 1fr;}
+    .stats .stat-card:last-child,.kassa-summary .kstat:last-child{grid-column:1/-1;}
+    .form-grid{grid-template-columns:1fr;}
+    .mcar-info-grid{grid-template-columns:1fr;}
+  }
+</style>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">🚗 AutoXarajat</div>
+    <div class="sub">Sotish · Xarajat · Kassa</div>
+  </div>
+  <div class="divider"></div>
+  <div class="kassa-widget" onclick="showTab('kassa')">
+    <div>
+      <div class="kw-label">💰 Qoldiq</div>
+      <div class="kw-balance" id="header-balance">0 soʻm</div>
+      <div style="font-size:9px;margin-top:2px" id="sync-status">⏳ Ulanmoqda...</div>
+    </div>
+  </div>
+</header>
+
+<div class="voice-toast" id="voice-toast">🎤 Tinglayapman...</div>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab" onclick="showTab('kassa')">💰 Kassa</button>
+    <button class="tab" onclick="showTab('mashina')">🚗 Mashinalar</button>
+    <button class="tab active" onclick="showTab('xarajat')">➕ Xarajat</button>
+    <button class="tab" onclick="showTab('shaxsiy')">👤 Shaxsiy</button>
+    <button class="tab" onclick="showTab('report')">📊 Hisobot</button>
+  </div>
+
+  <!-- ===== KASSA ===== -->
+  <div class="panel" id="panel-kassa">
+    <div class="kassa-summary" style="grid-template-columns:repeat(2,1fr)">
+      <div class="kstat g"><div class="kstat-label">Jami berilgan</div><div class="kstat-val" id="k-berilgan">0 <span>soʻm</span></div></div>
+      <div class="kstat b"><div class="kstat-label">Qoldiq</div><div class="kstat-val" id="k-qoldiq">0 <span>soʻm</span></div></div>
+      <div class="kstat r"><div class="kstat-label">🚗 Mashina xarajat</div><div class="kstat-val" id="k-sarflangan">0 <span>soʻm</span></div></div>
+      <div class="kstat" style="border-color:var(--border)"><div class="kstat-label" style="color:var(--purple)">👤 Shaxsiy xarajat</div><div class="kstat-val" id="k-shaxsiy">0 <span>soʻm</span></div></div>
+    </div>
+    <div class="balance-bar-wrap" id="balance-bar-wrap"></div>
+    <div class="form-card">
+      <div class="form-title">💸 Yordamchiga pul berish</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Summa (soʻm)</label><input type="number" id="k-amount" placeholder="500 000" min="0"/></div>
+        <div class="form-group"><label>Sana</label><input type="date" id="k-date"/></div>
+        <div class="form-group full"><label>Izoh</label>
+          <div class="voice-wrap"><input type="text" id="k-note" placeholder="Masalan: 5 ta mashina uchun"/><button class="voice-btn" onclick="startVoice('k-note','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+      </div>
+      <button class="btn-secondary" onclick="addKassa()">✅ PUL BERISH</button>
+    </div>
+    <div class="form-card"><div class="form-title">📋 Kassa tarixi</div><div id="kassa-history"></div></div>
+  </div>
+
+  <!-- ===== MASHINALAR ===== -->
+  <div class="panel" id="panel-mashina">
+    <!-- ADD CAR FORM -->
+    <div class="form-card">
+      <div class="form-title">🚗 Yangi mashina qo'shish</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Mashina nomi</label>
+          <div class="voice-wrap"><input type="text" id="m-name" placeholder="Nexia 3, Cobalt..."/><button class="voice-btn" onclick="startVoice('m-name','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group"><label>Davlat raqami</label>
+          <div class="voice-wrap"><input type="text" id="m-plate" placeholder="01 A 123 BC"/><button class="voice-btn" onclick="startVoice('m-plate','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group"><label>Sotib olish narxi (soʻm)</label>
+          <div class="voice-wrap"><input type="number" id="m-buyprice" placeholder="45 000 000" min="0"/><button class="voice-btn" onclick="startVoice('m-buyprice','number')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group"><label>Sotib olingan sana</label><input type="date" id="m-buydate"/></div>
+        <div class="form-group"><label>Kimdan olindi</label>
+          <div class="voice-wrap"><input type="text" id="m-from" placeholder="Ism yoki kompaniya"/><button class="voice-btn" onclick="startVoice('m-from','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group"><label>Yil / Rang</label>
+          <div class="voice-wrap"><input type="text" id="m-desc" placeholder="2020 · Oq"/><button class="voice-btn" onclick="startVoice('m-desc','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addMashina()">MASHINA QO'SHISH</button>
+    </div>
+
+    <!-- FILTER -->
+    <div class="filter-row">
+      <input type="text" id="m-search" placeholder="🔍 Qidirish..." oninput="renderMashinalar()"/>
+      <select id="m-filter" onchange="renderMashinalar()">
+        <option value="">Barchasi</option>
+        <option value="active">⏳ Sotilmagan</option>
+        <option value="sold">✅ Sotilgan</option>
+      </select>
+    </div>
+    <div class="section-title">Mashinalar ro'yxati</div>
+    <div class="mcar-grid" id="mcar-grid"></div>
+  </div>
+
+  <!-- ===== XARAJAT ===== -->
+  <div class="panel active" id="panel-xarajat">
+    <div class="stats">
+      <div class="stat-card orange"><div class="stat-label">Jami xarajat</div><div class="stat-value" id="stat-total">0 <span>soʻm</span></div></div>
+      <div class="stat-card red"><div class="stat-label">Mashinalar</div><div class="stat-value" id="stat-cars">0 <span>ta</span></div></div>
+      <div class="stat-card green"><div class="stat-label">Kassada qoldiq</div><div class="stat-value" id="stat-qoldiq">0 <span>soʻm</span></div></div>
+    </div>
+    <div class="form-card">
+      <div class="form-title">Xarajat qo'shish</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Mashina</label><select id="inp-car-sel"><option value="">— Mashina tanlang —</option></select></div>
+        <div class="form-group"><label>Xarajat turi</label>
+          <select id="inp-cat">
+            <option value="yoqilgi">⛽ Yoqilg'i</option>
+            <option value="ta-mirlash">🔧 Ta'mirlash</option>
+            <option value="moy">🛢️ Moy almashtirish</option>
+            <option value="shina">🔄 Shina / disk</option>
+            <option value="boshqa">📦 Boshqa</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Summa (soʻm)</label>
+          <div class="voice-wrap"><input type="number" id="inp-amount" placeholder="50 000" min="0"/><button class="voice-btn" onclick="startVoice('inp-amount','number')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group"><label>Sana</label><input type="date" id="inp-date"/></div>
+        <div class="form-group"><label>Yordamchi ismi</label>
+          <div class="voice-wrap"><input type="text" id="inp-worker" placeholder="Ismi"/><button class="voice-btn" onclick="startVoice('inp-worker','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group"><label>Izoh</label>
+          <div class="voice-wrap"><input type="text" id="inp-note" placeholder="Qo'shimcha..."/><button class="voice-btn" onclick="startVoice('inp-note','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addExpense()">XARAJAT QUSHISH</button>
+    </div>
+  </div>
+
+  <!-- ===== SHAXSIY ===== -->
+  <div class="panel" id="panel-shaxsiy">
+    <div class="stats">
+      <div class="stat-card purple"><div class="stat-label">Jami shaxsiy</div><div class="stat-value" id="sh-total">0 <span>soʻm</span></div></div>
+      <div class="stat-card red"><div class="stat-label">Bu oy</div><div class="stat-value" id="sh-month">0 <span>soʻm</span></div></div>
+      <div class="stat-card green"><div class="stat-label">Kassada qoldiq</div><div class="stat-value" id="sh-qoldiq">0 <span>soʻm</span></div></div>
+    </div>
+    <div class="form-card">
+      <div class="form-title">👤 Shaxsiy xarajat qo'shish</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Xarajat turi</label>
+          <select id="sh-cat">
+            <option value="oylik">💼 Oylik maosh</option>
+            <option value="ovqat">🍽️ Ovqat</option>
+            <option value="transport">🚌 Transport</option>
+            <option value="kiyim">👕 Kiyim-kechak</option>
+            <option value="kommunal">💡 Kommunal</option>
+            <option value="boshqa">📦 Boshqa</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Summa (soʻm)</label>
+          <div class="voice-wrap"><input type="number" id="sh-amount" placeholder="500 000" min="0"/><button class="voice-btn" onclick="startVoice('sh-amount','number')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group"><label>Sana</label><input type="date" id="sh-date"/></div>
+        <div class="form-group"><label>Yordamchi ismi</label>
+          <div class="voice-wrap"><input type="text" id="sh-worker" placeholder="Ismi"/><button class="voice-btn" onclick="startVoice('sh-worker','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+        <div class="form-group full"><label>Izoh</label>
+          <div class="voice-wrap"><input type="text" id="sh-note" placeholder="Masalan: Aprel oyligi..."/><button class="voice-btn" onclick="startVoice('sh-note','text')" title="Ovoz bilan kiriting">🎤</button></div>
+        </div>
+      </div>
+      <button id="sh-btn" class="btn-primary" style="background:var(--purple)" onclick="addShaxsiy()">SHAXSIY XARAJAT QUSHISH</button>
+    </div>
+    <div class="form-card">
+      <div class="form-title">📋 Shaxsiy xarajatlar tarixi</div>
+      <div class="filter-row" style="margin-bottom:10px">
+        <select id="sh-filter-cat" onchange="renderShaxsiy()" style="flex:1">
+          <option value="">Barcha turlar</option>
+          <option value="oylik">💼 Oylik</option>
+          <option value="ovqat">🍽️ Ovqat</option>
+          <option value="transport">🚌 Transport</option>
+          <option value="kiyim">👕 Kiyim</option>
+          <option value="kommunal">💡 Kommunal</option>
+          <option value="boshqa">📦 Boshqa</option>
+        </select>
+      </div>
+      <div id="shaxsiy-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== HISOBOT ===== -->
+  <div class="panel" id="panel-report">
+    <div class="stats" id="report-stats"></div>
+    <div class="stats" id="report-stats2" style="margin-top:-8px"></div>
+    <div class="form-card"><div class="form-title">Kategoriya bo'yicha xarajat</div><div id="cat-breakdown"></div></div>
+    <div class="form-card"><div class="form-title">Sotilgan mashinalar foydasi</div><div id="sold-list"></div></div>
+    <div class="form-card"><div class="form-title">👤 Shaxsiy xarajatlar (kategoriya)</div><div id="sh-cat-breakdown"></div></div>
+  </div>
+</div>
+
+<!-- SELL MODAL -->
+<div class="modal-overlay" id="sell-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSellModal()">✕</button>
+    <div class="modal-title">💵 Mashina sotish</div>
+    <div class="modal-sub" id="sell-car-name">—</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Sotish narxi (soʻm)</label><input type="number" id="sell-price" placeholder="50 000 000" oninput="updateProfitPreview()"/></div>
+      <div class="form-group"><label>Sotilgan sana</label><input type="date" id="sell-date"/></div>
+      <div class="form-group full"><label>Kimga sotildi</label><input type="text" id="sell-to" placeholder="Ism yoki kompaniya"/></div>
+    </div>
+    <div class="profit-preview" id="profit-preview"></div>
+    <button class="btn-primary" onclick="confirmSell()" style="margin-top:4px">✅ SOTILDI!</button>
+  </div>
+</div>
+
+<script>
+const CAT_LABELS={'yoqilgi':"⛽ Yoqilg'i",'ta-mirlash':"🔧 Ta'mirlash",'moy':"🛢️ Moy",'shina':"🔄 Shina/disk",'boshqa':"📦 Boshqa"};
+const SH_LABELS={'oylik':"💼 Oylik",'ovqat':"🍽️ Ovqat",'transport':"🚌 Transport",'kiyim':"👕 Kiyim",'kommunal':"💡 Kommunal",'boshqa':"📦 Boshqa"};
+
+// ===== FIREBASE CONFIG =====
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAY3HrAM-xOl4pQafzm-8fWW55BN9hGh-4",
+  authDomain: "auto-xarajat.firebaseapp.com",
+  databaseURL: "https://auto-xarajat-default-rtdb.firebaseio.com",
+  projectId: "auto-xarajat",
+  storageBucket: "auto-xarajat.firebasestorage.app",
+  messagingSenderId: "839421348786",
+  appId: "1:839421348786:web:9aa20f47c12e64691772ab"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ref = (path) => db.ref(path);
+const set = (r, val) => r.set(val);
+const onValue = (r, cb, errCb) => r.on('value', cb, errCb);
+
+let mashinalar = [];
+let expenses   = [];
+let kassaList  = [];
+let shaxsiyList= [];
+let sellTarget = null;
+let _fbReady   = false;
+
+function today(){ return new Date().toISOString().split('T')[0]; }
+function fmt(n){ return Number(n||0).toLocaleString('uz-UZ'); }
+
+// init dates
+document.getElementById('inp-date').value = today();
+document.getElementById('k-date').value = today();
+document.getElementById('m-buydate').value = today();
+document.getElementById('sh-date').value = today();
+
+// Show sync status
+function setSyncStatus(ok){
+  const el = document.getElementById('sync-status');
+  if(!el) return;
+  el.textContent = ok ? '🟢 Ulangan' : '🔴 Ulanmagan';
+  el.style.color = ok ? 'var(--green)' : 'var(--red)';
+}
+
+// Listen to Firebase realtime
+function initFirebase(){
+  db.ref('data').on('value', (snap)=>{
+    const d = snap.val() || {};
+    mashinalar  = Object.values(d.mashinalar  || {});
+    expenses    = Object.values(d.expenses    || {});
+    kassaList   = Object.values(d.kassaList   || {});
+    shaxsiyList = Object.values(d.shaxsiyList || {});
+    _fbReady = true;
+    setSyncStatus(true);
+    updateAll();
+    renderKassaHistory();
+    renderMashinalar();
+    renderShaxsiy();
+    renderReport();
+  }, (err)=>{
+    setSyncStatus(false);
+    console.error('Firebase xato:', err);
+  });
+}
+
+function save(){
+  // Convert arrays to objects with id as key
+  const toObj = arr => arr.reduce((o,i)=>{ o[i.id]=i; return o; },{});
+  db.ref('data').set({
+    mashinalar:  toObj(mashinalar),
+    expenses:    toObj(expenses),
+    kassaList:   toObj(kassaList),
+    shaxsiyList: toObj(shaxsiyList)
+  }).then(()=>{ updateAll(); })
+  .catch(e=>{ console.error('Saqlash xatosi:',e); alert('Internet bilan bogʻliq xato!'); });
+}
+
+function getKassaBalance(){
+  const berilgan = kassaList.reduce((s,k)=>s+Number(k.amount),0);
+  const mashSarf = expenses.reduce((s,e)=>s+Number(e.amount),0);
+  const shSarf   = shaxsiyList.reduce((s,e)=>s+Number(e.amount),0);
+  const sarflangan = mashSarf + shSarf;
+  return {berilgan, sarflangan, mashSarf, shSarf, qoldiq: berilgan-sarflangan};
+}
+
+function getCarExpenses(carId){
+  return expenses.filter(e=>e.carId===carId).reduce((s,e)=>s+Number(e.amount),0);
+}
+
+function updateAll(){
+  const {berilgan,sarflangan,mashSarf,shSarf,qoldiq}=getKassaBalance();
+  const hb=document.getElementById('header-balance');
+  hb.textContent=fmt(qoldiq)+" soʻm";
+  hb.className='kw-balance '+(qoldiq>0?'positive':qoldiq<0?'negative':'zero');
+
+  document.getElementById('k-berilgan').innerHTML=fmt(berilgan)+' <span>so\'m</span>';
+  document.getElementById('k-sarflangan').innerHTML=fmt(mashSarf)+' <span>so\'m</span>';
+  document.getElementById('k-shaxsiy').innerHTML=fmt(shSarf)+' <span>so\'m</span>';
+  const qEl=document.getElementById('k-qoldiq');
+  qEl.innerHTML=fmt(qoldiq)+' <span>so\'m</span>';
+  qEl.style.color=qoldiq>=0?'var(--green)':'var(--red)';
+
+  const pct=berilgan>0?Math.min(100,(sarflangan/berilgan)*100):0;
+  const cls=pct<60?'ok':pct<85?'warn':'danger';
+  document.getElementById('balance-bar-wrap').innerHTML=`
+    <div class="balance-bar-label"><span>Sarflangan: ${fmt(sarflangan)} soʻm</span><span style="color:${qoldiq>=0?'var(--green)':'var(--red)'}">Qoldiq: ${fmt(qoldiq)} soʻm</span></div>
+    <div class="balance-bar-outer"><div class="balance-bar-inner ${cls}" style="width:${pct.toFixed(1)}%"></div></div>
+    <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:right">${pct.toFixed(0)}% sarflandi</div>`;
+
+  const total=expenses.reduce((s,e)=>s+Number(e.amount),0);
+  const activeCars=mashinalar.filter(m=>m.status==='active').length;
+  document.getElementById('stat-total').innerHTML=fmt(total)+' <span>so\'m</span>';
+  document.getElementById('stat-cars').innerHTML=activeCars+' <span>ta</span>';
+  const sqEl=document.getElementById('stat-qoldiq');
+  sqEl.innerHTML=fmt(qoldiq)+' <span>so\'m</span>';
+  sqEl.style.color=qoldiq>=0?'var(--green)':'var(--red)';
+
+  // refresh car select
+  const sel=document.getElementById('inp-car-sel');
+  const prev=sel.value;
+  sel.innerHTML='<option value="">— Mashina tanlang —</option>';
+  mashinalar.forEach(m=>{
+    const o=document.createElement('option');
+    o.value=m.id;
+    o.textContent=(m.status==='sold'?'✅ ':'🚗 ')+m.name+' · '+m.plate;
+    sel.appendChild(o);
+  });
+  if(prev) sel.value=prev;
+}
+
+// ===== KASSA =====
+function addKassa(){
+  const amount=parseFloat(document.getElementById('k-amount').value);
+  const date=document.getElementById('k-date').value;
+  const note=document.getElementById('k-note').value.trim();
+  if(!amount||amount<=0){alert('Summani kiriting!');return;}
+  kassaList.push({id:Date.now(),amount,date,note});
+  save(); renderKassaHistory();
+  document.getElementById('k-amount').value='';
+  document.getElementById('k-note').value='';
+  const btn=document.querySelector('.btn-secondary');
+  btn.textContent='✅ BERILDI!';
+  setTimeout(()=>btn.textContent='✅ PUL BERISH',1500);
+}
+function deleteKassa(id){
+  if(!confirm("Bu yozuvni o'chirasizmi?"))return;
+  kassaList=kassaList.filter(k=>k.id!==id);
+  save(); renderKassaHistory();
+}
+function renderKassaHistory(){
+  const el=document.getElementById('kassa-history');
+  const all=[
+    ...kassaList.map(k=>({...k,txType:'berildi'})),
+    ...expenses.map(e=>{
+      const m=mashinalar.find(x=>x.id===e.carId);
+      return{id:'exp_'+e.id,amount:e.amount,date:e.date,txType:'sarflandi',
+        note:(m?'🚗 '+m.name+' · '+m.plate:'')+(e.note?' — '+e.note:''),worker:e.worker};
+    }),
+    ...shaxsiyList.map(s=>({id:'sh_'+s.id,amount:s.amount,date:s.date,txType:'shaxsiy',
+      note:'👤 '+(SH_LABELS[s.cat]||s.cat)+(s.note?' — '+s.note:''),worker:s.worker}))
+  ].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!all.length){el.innerHTML='<div class="empty-state"><div class="big">💰</div><p>Hali pul berilmagan</p></div>';return;}
+  let running=0;
+  const asc=[...all].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const balMap={};
+  asc.forEach(tx=>{running+=tx.txType==='berildi'?Number(tx.amount):-Number(tx.amount);balMap[tx.id]=running;});
+  el.innerHTML=all.slice(0,60).map(tx=>`
+    <div class="tx-row">
+      <div class="tx-left">
+        <span class="tx-type ${tx.txType==='berildi'?'berildi':tx.txType==='shaxsiy'?'shaxsiy':'sarflandi'}">${tx.txType==='berildi'?'💵 Berildi':tx.txType==='shaxsiy'?'👤 Shaxsiy':'💸 Mashina'}</span>
+        ${tx.note?`<div class="tx-desc">${tx.note}</div>`:''}
+        <div class="tx-meta">📅 ${tx.date}${tx.worker?' · 👤 '+tx.worker:''} · Qoldiq: <b style="color:${balMap[tx.id]>=0?'var(--green)':'var(--red)'}">${fmt(balMap[tx.id])} soʻm</b></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <div class="tx-amount ${tx.txType==='berildi'?'plus':'minus'}">${tx.txType==='berildi'?'+':'−'}${fmt(tx.amount)} soʻm</div>
+        ${tx.txType==='berildi'?`<button class="tx-del" onclick="deleteKassa(${tx.id})">🗑️</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+// ===== MASHINALAR =====
+function addMashina(){
+  const name=document.getElementById('m-name').value.trim();
+  const plate=document.getElementById('m-plate').value.trim().toUpperCase();
+  const buyprice=parseFloat(document.getElementById('m-buyprice').value)||0;
+  const buydate=document.getElementById('m-buydate').value;
+  const from=document.getElementById('m-from').value.trim();
+  const desc=document.getElementById('m-desc').value.trim();
+  if(!name||!plate){alert('Mashina nomi va raqamini kiriting!');return;}
+  mashinalar.push({id:Date.now(),name,plate,buyprice,buydate,from,desc,status:'active',sellprice:0,selldate:'',sellto:''});
+  save(); renderMashinalar();
+  ['m-name','m-plate','m-buyprice','m-from','m-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-buydate').value=today();
+  const btn=document.querySelectorAll('.btn-primary')[0];
+  btn.textContent='✅ QOSHILDI!'; btn.style.background='var(--green)';
+  setTimeout(()=>{btn.textContent="MASHINA QO'SHISH";btn.style.background='';},1500);
+}
+
+function deleteMashina(id){
+  if(!confirm("Bu mashinani o'chirasizmi? Barcha xarajatlari ham o'chadi!"))return;
+  mashinalar=mashinalar.filter(m=>m.id!==id);
+  expenses=expenses.filter(e=>e.carId!==id);
+  save(); renderMashinalar(); renderReport();
+}
+
+// SELL MODAL
+function openSellModal(id){
+  sellTarget=mashinalar.find(m=>m.id===id);
+  if(!sellTarget)return;
+  document.getElementById('sell-car-name').textContent='🚗 '+sellTarget.name+' · '+sellTarget.plate;
+  document.getElementById('sell-price').value='';
+  document.getElementById('sell-date').value=today();
+  document.getElementById('sell-to').value='';
+  updateProfitPreview();
+  document.getElementById('sell-modal').classList.add('open');
+}
+function closeSellModal(){document.getElementById('sell-modal').classList.remove('open');sellTarget=null;}
+function updateProfitPreview(){
+  if(!sellTarget)return;
+  const sp=parseFloat(document.getElementById('sell-price').value)||0;
+  const xarajat=getCarExpenses(sellTarget.id);
+  const totalCost=Number(sellTarget.buyprice)+xarajat;
+  const foyda=sp-totalCost;
+  document.getElementById('profit-preview').innerHTML=`
+    <div class="pp-row"><span>Sotib olish narxi</span><b>${fmt(sellTarget.buyprice)} soʻm</b></div>
+    <div class="pp-row"><span>Jami xarajatlar</span><b>${fmt(xarajat)} soʻm</b></div>
+    <div class="pp-row"><span>Jami tannarx</span><b>${fmt(totalCost)} soʻm</b></div>
+    <div class="pp-total"><span>Foyda / Zarar</span><b style="color:${foyda>=0?'var(--green)':'var(--red)'}">${foyda>=0?'+':''}${fmt(foyda)} soʻm</b></div>`;
+}
+function confirmSell(){
+  if(!sellTarget)return;
+  const sp=parseFloat(document.getElementById('sell-price').value);
+  const sd=document.getElementById('sell-date').value;
+  const st=document.getElementById('sell-to').value.trim();
+  if(!sp||sp<=0){alert('Sotish narxini kiriting!');return;}
+  const idx=mashinalar.findIndex(m=>m.id===sellTarget.id);
+  mashinalar[idx].status='sold';
+  mashinalar[idx].sellprice=sp;
+  mashinalar[idx].selldate=sd;
+  mashinalar[idx].sellto=st;
+  save(); renderMashinalar(); renderReport();
+  closeSellModal();
+}
+
+function renderMashinalar(){
+  const grid=document.getElementById('mcar-grid');
+  const search=document.getElementById('m-search').value.toLowerCase();
+  const filter=document.getElementById('m-filter').value;
+  let list=mashinalar.filter(m=>{
+    if(search&&!m.name.toLowerCase().includes(search)&&!m.plate.toLowerCase().includes(search))return false;
+    if(filter&&m.status!==filter)return false;
+    return true;
+  }).sort((a,b)=>b.id-a.id);
+  if(!list.length){grid.innerHTML='<div class="empty-state"><div class="big">🚗</div><p>Mashina yo\'q</p></div>';return;}
+  grid.innerHTML=list.map(m=>{
+    const xarajat=getCarExpenses(m.id);
+    const totalCost=Number(m.buyprice)+xarajat;
+    const foyda=m.status==='sold'?Number(m.sellprice)-totalCost:null;
+    const mexp=expenses.filter(e=>e.carId===m.id).sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const sk='mc_'+m.id;
+    return `<div class="mcar-card ${m.status==='sold'?'sotilgan':''}" id="${sk}">
+      <div class="mcar-header" onclick="document.getElementById('${sk}').classList.toggle('open')">
+        <div class="mcar-left">
+          <div class="mcar-icon ${m.status}">${m.status==='sold'?'✅':'🚗'}</div>
+          <div>
+            <div class="mcar-name">${m.name} <span class="mcar-status ${m.status}">${m.status==='sold'?'Sotilgan':'Sotilmagan'}</span></div>
+            <div class="mcar-plate">${m.plate}</div>
+          </div>
+        </div>
+        <div class="mcar-right">
+          ${foyda!==null?`<div class="mcar-profit"><div class="mcar-profit-label">Foyda</div><div class="mcar-profit-val ${foyda>0?'pos':foyda<0?'neg':'neu'}">${foyda>0?'+':''}${fmt(foyda)}</div></div>`:`<div class="mcar-profit"><div class="mcar-profit-label">Xarajat</div><div class="mcar-profit-val neu">${fmt(xarajat)}</div></div>`}
+          <div class="mcar-expand">▼</div>
+        </div>
+      </div>
+      <div class="mcar-body">
+        <div class="mcar-info-grid">
+          <div class="mcar-info-item"><div class="mcar-info-label">📥 Kimdan olindi</div><div class="mcar-info-val">${m.from||'—'}</div></div>
+          <div class="mcar-info-item"><div class="mcar-info-label">📅 Olingan sana</div><div class="mcar-info-val">${m.buydate||'—'}</div></div>
+          <div class="mcar-info-item"><div class="mcar-info-label">💰 Olish narxi</div><div class="mcar-info-val">${fmt(m.buyprice)} soʻm</div></div>
+          <div class="mcar-info-item"><div class="mcar-info-label">🔧 Jami xarajat</div><div class="mcar-info-val">${fmt(xarajat)} soʻm</div></div>
+          ${m.desc?`<div class="mcar-info-item"><div class="mcar-info-label">ℹ️ Tavsif</div><div class="mcar-info-val">${m.desc}</div></div>`:''}
+          <div class="mcar-info-item"><div class="mcar-info-label">📊 Jami tannarx</div><div class="mcar-info-val" style="color:var(--accent)">${fmt(totalCost)} soʻm</div></div>
+          ${m.status==='sold'?`
+          <div class="mcar-info-item"><div class="mcar-info-label">📤 Kimga sotildi</div><div class="mcar-info-val">${m.sellto||'—'}</div></div>
+          <div class="mcar-info-item"><div class="mcar-info-label">📅 Sotilgan sana</div><div class="mcar-info-val">${m.selldate||'—'}</div></div>
+          <div class="mcar-info-item"><div class="mcar-info-label">💵 Sotish narxi</div><div class="mcar-info-val" style="color:var(--green)">${fmt(m.sellprice)} soʻm</div></div>
+          <div class="mcar-info-item"><div class="mcar-info-label">📈 Foyda/Zarar</div><div class="mcar-info-val" style="color:${foyda>=0?'var(--green)':'var(--red)'}">${foyda>0?'+':''}${fmt(foyda)} soʻm</div></div>`:''}
+        </div>
+        ${mexp.length?`<div class="mcar-section-title">🔧 Xarajatlar (${mexp.length} ta)</div>
+        ${mexp.map(e=>`<div class="expense-row">
+          <div class="exp-left">
+            <span class="exp-cat cat-${e.cat}">${CAT_LABELS[e.cat]||e.cat}</span>
+            ${e.note?`<div class="exp-desc">${e.note}</div>`:''}
+            <div class="exp-date">📅 ${e.date}${e.worker?' · 👤 '+e.worker:''}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px">
+            <div class="exp-amount">${fmt(e.amount)} soʻm</div>
+            <button class="exp-del" onclick="deleteExpense(${e.id})">🗑️</button>
+          </div>
+        </div>`).join('')}`:'<div style="font-size:12px;color:var(--muted);padding:10px 0">Xarajat yo\'q</div>'}
+        <div class="mcar-actions">
+          ${m.status==='active'?`<button class="btn-sell" onclick="openSellModal(${m.id})">💵 SOTILDI</button>`:'<button class="btn-sell" disabled>✅ Sotilgan</button>'}
+          <button class="btn-danger" onclick="deleteMashina(${m.id})">🗑️ O'chirish</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== XARAJAT =====
+function addExpense(){
+  const carId=parseInt(document.getElementById('inp-car-sel').value);
+  const cat=document.getElementById('inp-cat').value;
+  const amount=parseFloat(document.getElementById('inp-amount').value);
+  const date=document.getElementById('inp-date').value;
+  const worker=document.getElementById('inp-worker').value.trim();
+  const note=document.getElementById('inp-note').value.trim();
+  if(!carId){alert('Mashinani tanlang!');return;}
+  if(!amount||amount<=0){alert('Summani kiriting!');return;}
+  const {qoldiq}=getKassaBalance();
+  if(qoldiq-amount<0){
+    if(!confirm(`Diqqat! Kassada ${fmt(qoldiq)} soʻm bor, lekin ${fmt(amount)} soʻm sarflayapsiz. Davom etasizmi?`))return;
+  }
+  expenses.push({id:Date.now(),carId,cat,amount,date,worker,note});
+  save(); renderMashinalar(); renderReport();
+  document.getElementById('inp-amount').value='';
+  document.getElementById('inp-note').value='';
+  document.getElementById('inp-date').value=today();
+  const btns=document.querySelectorAll('.btn-primary');
+  const btn=btns[btns.length-1];
+  btn.textContent='✅ QUSHILDI!'; btn.style.background='var(--green)';
+  setTimeout(()=>{btn.textContent='XARAJAT QUSHISH';btn.style.background='';},1500);
+}
+function deleteExpense(id){
+  if(!confirm("Bu xarajatni o'chirasizmi?"))return;
+  expenses=expenses.filter(e=>e.id!==id);
+  save(); renderMashinalar(); renderReport(); renderKassaHistory();
+}
+
+// ===== HISOBOT =====
+function renderReport(){
+  const {berilgan,sarflangan,qoldiq}=getKassaBalance();
+  const active=mashinalar.filter(m=>m.status==='active').length;
+  const sold=mashinalar.filter(m=>m.status==='sold').length;
+  const totalFoyda=mashinalar.filter(m=>m.status==='sold').reduce((s,m)=>{
+    const xar=getCarExpenses(m.id);
+    return s+(Number(m.sellprice)-Number(m.buyprice)-xar);
+  },0);
+  document.getElementById('report-stats').innerHTML=`
+    <div class="stat-card orange"><div class="stat-label">Jami xarajat</div><div class="stat-value">${fmt(sarflangan)} <span>soʻm</span></div></div>
+    <div class="stat-card green"><div class="stat-label">Kassada qoldiq</div><div class="stat-value" style="color:${qoldiq>=0?'var(--green)':'var(--red)'}">${fmt(qoldiq)} <span>soʻm</span></div></div>
+    <div class="stat-card blue"><div class="stat-label">Faol mashinalar</div><div class="stat-value">${active} <span>ta</span></div></div>`;
+  document.getElementById('report-stats2').innerHTML=`
+    <div class="stat-card purple"><div class="stat-label">Sotilgan</div><div class="stat-value">${sold} <span>ta</span></div></div>
+    <div class="stat-card ${totalFoyda>=0?'green':'red'}"><div class="stat-label">Jami foyda</div><div class="stat-value" style="color:${totalFoyda>=0?'var(--green)':'var(--red)'}">${totalFoyda>0?'+':''}${fmt(totalFoyda)} <span>soʻm</span></div></div>
+    <div class="stat-card orange"><div class="stat-label">Berilgan pul</div><div class="stat-value">${fmt(berilgan)} <span>soʻm</span></div></div>`;
+
+  const cats={};
+  expenses.forEach(e=>cats[e.cat]=(cats[e.cat]||0)+Number(e.amount));
+  const catTotal=Object.values(cats).reduce((a,b)=>a+b,0)||1;
+  document.getElementById('cat-breakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span class="exp-cat cat-${cat}" style="min-width:110px">${CAT_LABELS[cat]||cat}</span>
+      <div style="flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${(amt/catTotal*100).toFixed(1)}%;background:var(--accent);border-radius:4px"></div>
+      </div>
+      <span style="font-family:'Bebas Neue';font-size:14px;min-width:80px;text-align:right">${fmt(amt)} soʻm</span>
+    </div>`).join('')||'<div style="text-align:center;padding:16px;color:var(--muted)">Maʼlumot yo\'q</div>';
+
+  document.getElementById('sh-cat-breakdown').innerHTML=(()=>{
+    const cats={};
+    shaxsiyList.forEach(e=>cats[e.cat]=(cats[e.cat]||0)+Number(e.amount));
+    const t=Object.values(cats).reduce((a,b)=>a+b,0)||1;
+    return Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+        <span class="exp-cat cat-${cat}" style="min-width:110px">${SH_LABELS[cat]||cat}</span>
+        <div style="flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:${(amt/t*100).toFixed(1)}%;background:var(--purple);border-radius:4px"></div>
+        </div>
+        <span style="font-family:'Bebas Neue';font-size:14px;min-width:80px;text-align:right">${fmt(amt)} soʻm</span>
+      </div>`).join('')||'<div style="text-align:center;padding:16px;color:var(--muted)">Ma\'lumot yo\'q</div>';
+  })();
+  const soldCars=mashinalar.filter(m=>m.status==='sold').sort((a,b)=>new Date(b.selldate)-new Date(a.selldate));
+  document.getElementById('sold-list').innerHTML=soldCars.length?soldCars.map(m=>{
+    const xar=getCarExpenses(m.id);
+    const foyda=Number(m.sellprice)-Number(m.buyprice)-xar;
+    return `<div class="tx-row">
+      <div class="tx-left">
+        <span class="tx-type berildi">✅ Sotildi</span>
+        <div class="tx-desc">🚗 ${m.name} · ${m.plate}${m.sellto?' → 👤 '+m.sellto:''}</div>
+        <div class="tx-meta">📅 ${m.selldate} · Olish: ${fmt(m.buyprice)} · Xarajat: ${fmt(xar)} · Sotish: ${fmt(m.sellprice)}</div>
+      </div>
+      <div class="tx-amount ${foyda>=0?'plus':'minus'}">${foyda>0?'+':''}${fmt(foyda)} soʻm</div>
+    </div>`;
+  }).join(''):'<div style="text-align:center;padding:16px;color:var(--muted)">Hali mashina sotilmagan</div>';
+}
+
+// ===== SHAXSIY =====
+function addShaxsiy(){
+  const cat=document.getElementById('sh-cat').value;
+  const amount=parseFloat(document.getElementById('sh-amount').value);
+  const date=document.getElementById('sh-date').value;
+  const worker=document.getElementById('sh-worker').value.trim();
+  const note=document.getElementById('sh-note').value.trim();
+  if(!amount||amount<=0){alert('Summani kiriting!');return;}
+  const {qoldiq}=getKassaBalance();
+  if(qoldiq-amount<0){
+    if(!confirm(`Diqqat! Kassada ${fmt(qoldiq)} soʻm bor. Davom etasizmi?`))return;
+  }
+  shaxsiyList.push({id:Date.now(),cat,amount,date,worker,note});
+  save(); renderShaxsiy(); renderReport();
+  document.getElementById('sh-amount').value='';
+  document.getElementById('sh-note').value='';
+  document.getElementById('sh-date').value=today();
+  const btn=document.getElementById('sh-btn');
+  btn.textContent='✅ QUSHILDI!'; btn.style.background='var(--green)';
+  setTimeout(()=>{btn.textContent='SHAXSIY XARAJAT QUSHISH';btn.style.background='var(--purple)';},1500);
+}
+function deleteShaxsiy(id){
+  if(!confirm("Bu xarajatni o'chirasizmi?"))return;
+  shaxsiyList=shaxsiyList.filter(s=>s.id!==id);
+  save(); renderShaxsiy(); renderReport(); renderKassaHistory();
+}
+function renderShaxsiy(){
+  const {qoldiq}=getKassaBalance();
+  const total=shaxsiyList.reduce((s,e)=>s+Number(e.amount),0);
+  const month=new Date().toISOString().slice(0,7);
+  const monthTotal=shaxsiyList.filter(e=>e.date.startsWith(month)).reduce((s,e)=>s+Number(e.amount),0);
+  document.getElementById('sh-total').innerHTML=fmt(total)+' <span>so\'m</span>';
+  document.getElementById('sh-month').innerHTML=fmt(monthTotal)+' <span>so\'m</span>';
+  const sqEl=document.getElementById('sh-qoldiq');
+  sqEl.innerHTML=fmt(qoldiq)+' <span>so\'m</span>';
+  sqEl.style.color=qoldiq>=0?'var(--green)':'var(--red)';
+
+  const catFilter=document.getElementById('sh-filter-cat').value;
+  const el=document.getElementById('shaxsiy-list');
+  let list=[...shaxsiyList].filter(e=>!catFilter||e.cat===catFilter).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!list.length){el.innerHTML='<div class="empty-state"><div class="big">👤</div><p>Hali shaxsiy xarajat yo\'q</p></div>';return;}
+  el.innerHTML=list.map(e=>`
+    <div class="expense-row">
+      <div class="exp-left">
+        <span class="exp-cat cat-${e.cat}">${SH_LABELS[e.cat]||e.cat}</span>
+        ${e.note?`<div class="exp-desc">${e.note}</div>`:''}
+        <div class="exp-date">📅 ${e.date}${e.worker?' · 👤 '+e.worker:''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <div class="exp-amount" style="color:var(--purple)">${fmt(e.amount)} soʻm</div>
+        <button class="exp-del" onclick="deleteShaxsiy(${e.id})">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const tabs=['kassa','mashina','xarajat','shaxsiy','report'];
+  document.querySelectorAll('.tab')[tabs.indexOf(name)].classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='kassa')renderKassaHistory();
+  if(name==='mashina')renderMashinalar();
+  if(name==='shaxsiy')renderShaxsiy();
+  if(name==='report')renderReport();
+}
+
+// ===== OVOZLI KIRITISH =====
+let activeRecognition = null;
+let activeBtn = null;
+
+function showToast(msg, duration=3000){
+  const t=document.getElementById('voice-toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'), duration);
+}
+
+function startVoice(inputId, type){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition){
+    showToast('❌ Brauzеr ovozni qo\'llabmaydi');
+    return;
+  }
+
+  // Stop existing if any
+  if(activeRecognition){
+    activeRecognition.stop();
+    if(activeBtn) activeBtn.classList.remove('listening');
+    if(activeRecognition._inputId === inputId){ activeRecognition=null; activeBtn=null; return; }
+  }
+
+  const btn = document.querySelector(`button[onclick="startVoice('${inputId}','${type}')"]`);
+  const input = document.getElementById(inputId);
+
+  const recognition = new SpeechRecognition();
+  recognition._inputId = inputId;
+  recognition.lang = 'uz-UZ';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  activeRecognition = recognition;
+  activeBtn = btn;
+  if(btn) btn.classList.add('listening');
+  showToast('🎤 Gapiring... ('+getLabelFor(inputId)+')', 10000);
+
+  recognition.onresult = (e) => {
+    let transcript = '';
+    for(let i=e.resultIndex; i<e.results.length; i++){
+      transcript += e.results[i][0].transcript;
+    }
+    // Clean transcript
+    transcript = transcript.trim();
+    if(type === 'number'){
+      // Extract digits and convert Uzbek words to numbers
+      transcript = parseUzbekNumber(transcript);
+      input.value = transcript;
+    } else {
+      input.value = transcript;
+    }
+  };
+
+  recognition.onend = () => {
+    if(btn) btn.classList.remove('listening');
+    activeRecognition = null; activeBtn = null;
+    const val = input.value;
+    if(val) showToast('✅ Yozildi: ' + val);
+    else showToast('⚠️ Hech narsa eshitilmadi');
+  };
+
+  recognition.onerror = (e) => {
+    if(btn) btn.classList.remove('listening');
+    activeRecognition = null; activeBtn = null;
+    const msgs = {
+      'not-allowed': '❌ Mikrofon ruxsati berilmagan',
+      'no-speech': '⚠️ Ovoz eshitilmadi, qayta urining',
+      'network': '❌ Internet xatosi',
+    };
+    showToast(msgs[e.error] || '❌ Xato: ' + e.error);
+  };
+
+  recognition.start();
+}
+
+function getLabelFor(id){
+  const map = {
+    'inp-amount':'Summa','inp-worker':'Yordamchi','inp-note':'Izoh',
+    'sh-amount':'Summa','sh-worker':'Yordamchi','sh-note':'Izoh',
+    'k-note':'Izoh','m-name':'Mashina nomi','m-plate':'Raqam',
+    'm-buyprice':'Narx','m-from':'Kimdan','m-desc':'Tavsif'
+  };
+  return map[id]||id;
+}
+
+function parseUzbekNumber(text){
+  // Remove spaces between digits
+  text = text.replace(/\s+/g,'');
+  // Convert Uzbek/Russian number words
+  const words = {
+    'bir':'1','ikki':'2','uch':'3','to\'rt':'4','besh':'5',
+    'olti':'6','yetti':'7','sakkiz':'8','to\'qqiz':'9','nol':'0',
+    'один':'1','два':'2','три':'3','четыре':'4','пять':'5',
+    'шесть':'6','семь':'7','восемь':'8','девять':'9','ноль':'0',
+    'ming':'000','million':'000000','milliard':'000000000',
+    'тысяч':'000','миллион':'000000'
+  };
+  let lower = text.toLowerCase();
+  for(const [word,num] of Object.entries(words)){
+    lower = lower.replace(new RegExp(word,'g'), num);
+  }
+  // Extract only digits
+  const digits = lower.replace(/[^\d]/g,'');
+  return digits || text;
+}
+
+// Init
+initFirebase();
+</script>
+</body>
+</html>
